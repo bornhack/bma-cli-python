@@ -30,6 +30,7 @@ class ReviewConfig:
     dry_run: bool = False
     offset: int = 0
     limit: int | None = None
+    include_tagged: bool = False
     app_name: str = "bma-cli"
 
 
@@ -164,9 +165,17 @@ def xdg_cache_home() -> Path:
     return Path(cache_home).expanduser() if cache_home else Path.home() / ".cache"
 
 
-def fetch_image_page(client: BmaClient, *, offset: int, limit: int = REVIEW_PAGE_SIZE) -> list[dict[str, object]]:
+def fetch_image_page(
+    client: BmaClient,
+    *,
+    offset: int,
+    limit: int = REVIEW_PAGE_SIZE,
+    untagged: bool | None = None,
+) -> list[dict[str, object]]:
     """Fetch a page of image metadata from the API."""
     params = {"filetypes": "image", "limit": limit, "offset": offset}
+    if untagged is not None:
+        params["untagged"] = str(untagged).lower()
     response = client.client.get(client.base_url + "/api/v1/json/files/", params=params)
     response.raise_for_status()
     images = response.json().get("bma_response")
@@ -223,9 +232,13 @@ def review_images(client: BmaClient, tagger: ImageTagger, config: ReviewConfig) 
     with tempfile.TemporaryDirectory(prefix="review-", dir=cache_root) as tmpdir:
         while config.limit is None or index < config.limit:
             if index >= len(images):
-                page = fetch_image_page(client, offset=config.offset + len(images))
+                page = fetch_image_page(
+                    client,
+                    offset=config.offset + len(images),
+                    untagged=None if config.include_tagged else True,
+                )
                 if not page:
-                    typer.echo("No more images.")
+                    typer.echo("No more images." if config.include_tagged else "No more untagged images.")
                     return
                 images.extend(page)
             fileinfo = images[index]

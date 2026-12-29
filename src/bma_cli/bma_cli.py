@@ -236,6 +236,11 @@ def tag_review(  # noqa: PLR0913, PLR0917
     ),
     offset: int = typer.Option(0, "--offset", min=0, help="Skip this many images."),
     limit: int | None = typer.Option(None, "--limit", min=1, help="Maximum number of images to review."),
+    include_tagged: bool = typer.Option(  # noqa: FBT001
+        False,  # noqa: FBT003
+        "--include-tagged",
+        help="Include already-tagged images (default: untagged images only).",
+    ),
     model: str | None = typer.Option(None, "--model", help="GGUF model path or hf: reference for the tagger."),
     mmproj: str | None = typer.Option(None, "--mmproj", help="Multimodal projector path or hf: reference."),
 ) -> None:
@@ -249,6 +254,7 @@ def tag_review(  # noqa: PLR0913, PLR0917
         dry_run=dry_run,
         offset=offset,
         limit=limit,
+        include_tagged=include_tagged,
         app_name=APP_NAME,
     )
     review_images(client, tagger, config)
